@@ -134,6 +134,9 @@ INSERT INTO `Equipment` (`code`, `name`, `category_id`, `status`, `location`, `d
 
 -- Verificação de leitura: equipamento elegível para empréstimo.
 -- A apresentação do estado 'Emprestado' deve considerar Loans com status Ativo/Atrasado.
+
+
+
 SELECT `code`, `name`, `status`
 FROM `Equipment`
 ORDER BY `code`;
