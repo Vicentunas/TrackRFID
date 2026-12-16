@@ -1,96 +1,139 @@
--- 1. Criar e selecionar a base de dados
-CREATE DATABASE IF NOT EXISTS smartstock_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE smartstock_db;
+CREATE DATABASE IF NOT EXISTS `TrackRFID`
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
 
--- 2. Tabela de Utilizadores (Administradores, Operadores e Colaboradores)
-CREATE TABLE Users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    employee_number VARCHAR(20) UNIQUE NOT NULL,
-    email VARCHAR(100) UNIQUE,
-    role ENUM('Admin', 'Operador', 'Colaborador') NOT NULL DEFAULT 'Colaborador',
-    password_hash VARCHAR(255) NULL, -- Colaboradores não precisam de password (usam RFID)
-    active BOOLEAN NOT NULL DEFAULT TRUE
-);
+USE `TrackRFID`;
 
--- 3. Tabela de Cartões RFID
-CREATE TABLE RFIDCards (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    uid VARCHAR(50) UNIQUE NOT NULL,
-    user_id INT NOT NULL,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE
-);
+-- Utilizadores administrativos, operadores e colaboradores RFID.
+-- email/password_hash podem ser NULL para colaboradores sem login.
+CREATE TABLE `Users` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `name` VARCHAR(100) NOT NULL,
+    `employee_number` VARCHAR(20) NOT NULL,
+    `email` VARCHAR(100) NULL,
+    `role` ENUM('Administrador', 'Operador', 'Colaborador') NOT NULL DEFAULT 'Colaborador',
+    `password_hash` VARCHAR(255) NULL COMMENT 'Guardar apenas hash gerado pela aplicação; nunca texto simples',
+    `active` BOOLEAN NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_users_employee_number` (`employee_number`),
+    UNIQUE KEY `uq_users_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 4. Tabela de Categorias de Equipamento
-CREATE TABLE Categories (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(50) UNIQUE NOT NULL,
-    description TEXT
-);
+-- Um cartão tem UID único. Desativar cartões/utilizadores em vez de os apagar,
+-- para preservar a relação com o histórico de empréstimos.
+CREATE TABLE `RFIDCards` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `uid` VARCHAR(50) NOT NULL,
+    `user_id` INT NOT NULL,
+    `active` BOOLEAN NOT NULL DEFAULT TRUE,
+    `assigned_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_rfidcards_uid` (`uid`),
+    KEY `ix_rfidcards_user_id` (`user_id`),
+    CONSTRAINT `fk_rfidcards_user`
+        FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 5. Tabela de Equipamentos
-CREATE TABLE Equipment (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(30) UNIQUE NOT NULL,
-    name VARCHAR(100) NOT NULL,
-    category_id INT NOT NULL,
-    status ENUM('Disponível', 'Emprestado', 'Em manutenção', 'Indisponível') NOT NULL DEFAULT 'Disponível',
-    location VARCHAR(100),
-    description TEXT,
-    FOREIGN KEY (category_id) REFERENCES Categories(id)
-);
+CREATE TABLE `Categories` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `name` VARCHAR(50) NOT NULL,
+    `description` TEXT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_categories_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 6. Tabela de Empréstimos
-CREATE TABLE Loans (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    equipment_id INT NOT NULL,
-    user_id INT NOT NULL,       -- Colaborador que levantou
-    operator_id INT NULL,       -- Operador que registou (pode ser NULL se o colaborador fizer sozinho no terminal)
-    loan_date DATETIME DEFAULT CURRENT_TIMESTAMP,
-    expected_return DATETIME NOT NULL,
-    status ENUM('Ativo', 'Devolvido', 'Atrasado') NOT NULL DEFAULT 'Ativo',
-    FOREIGN KEY (equipment_id) REFERENCES Equipment(id),
-    FOREIGN KEY (user_id) REFERENCES Users(id),
-    FOREIGN KEY (operator_id) REFERENCES Users(id)
-);
+-- status descreve a condição/disponibilidade operacional do equipamento.
+-- 'Emprestado' é derivado da existência de um Loans ativo/atrasado, evitando duplicação.
+CREATE TABLE `Equipment` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `code` VARCHAR(30) NOT NULL,
+    `name` VARCHAR(100) NOT NULL,
+    `category_id` INT NOT NULL,
+    `status` ENUM('Disponível', 'Em manutenção', 'Indisponível') NOT NULL DEFAULT 'Disponível',
+    `location` VARCHAR(100) NULL,
+    `description` TEXT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_equipment_code` (`code`),
+    KEY `ix_equipment_category_id` (`category_id`),
+    CONSTRAINT `fk_equipment_category`
+        FOREIGN KEY (`category_id`) REFERENCES `Categories` (`id`)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 7. Tabela de Devoluções
-CREATE TABLE Returns (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    loan_id INT UNIQUE NOT NULL,
-    operator_id INT NOT NULL,   -- Operador que validou o estado do equipamento
-    return_date DATETIME DEFAULT CURRENT_TIMESTAMP,
-    equipment_condition ENUM('Bom estado', 'Danificado', 'Necessita manutenção') NOT NULL DEFAULT 'Bom estado',
-    observations TEXT,
-    FOREIGN KEY (loan_id) REFERENCES Loans(id),
-    FOREIGN KEY (operator_id) REFERENCES Users(id)
-);
+-- Cada registo representa exatamente um equipamento emprestado.
+-- A aplicação deve impedir, numa transação, mais do que um empréstimo Ativo/Atrasado
+-- para o mesmo equipamento.
+CREATE TABLE `Loans` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `equipment_id` INT NOT NULL,
+    `user_id` INT NOT NULL COMMENT 'Colaborador que recebeu o equipamento',
+    `operator_id` INT NULL COMMENT 'Operador que registou; NULL se ainda não atribuído',
+    `loan_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `expected_return` DATETIME NOT NULL COMMENT 'Prazo sugerido pela aplicação e editável antes de confirmar',
+    `status` ENUM('Ativo', 'Devolvido', 'Atrasado') NOT NULL DEFAULT 'Ativo',
+    PRIMARY KEY (`id`),
+    KEY `ix_loans_equipment_status` (`equipment_id`, `status`),
+    KEY `ix_loans_user_status` (`user_id`, `status`),
+    KEY `ix_loans_operator_id` (`operator_id`),
+    KEY `ix_loans_status_expected_return` (`status`, `expected_return`),
+    CONSTRAINT `fk_loans_equipment`
+        FOREIGN KEY (`equipment_id`) REFERENCES `Equipment` (`id`)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT `fk_loans_user`
+        FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT `fk_loans_operator`
+        FOREIGN KEY (`operator_id`) REFERENCES `Users` (`id`)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ==========================================
--- DADOS DE TESTE INICIAIS
--- ==========================================
+-- Um empréstimo pode ainda não ter devolução; quando devolvido, terá no máximo um registo.
+CREATE TABLE `Returns` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `loan_id` INT NOT NULL,
+    `operator_id` INT NOT NULL COMMENT 'Operador que confirmou a receção',
+    `return_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `equipment_condition` ENUM('Bom estado', 'Danificado', 'Necessita manutenção') NOT NULL DEFAULT 'Bom estado',
+    `observations` TEXT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_returns_loan_id` (`loan_id`),
+    KEY `ix_returns_operator_id` (`operator_id`),
+    CONSTRAINT `fk_returns_loan`
+        FOREIGN KEY (`loan_id`) REFERENCES `Loans` (`id`)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT `fk_returns_operator`
+        FOREIGN KEY (`operator_id`) REFERENCES `Users` (`id`)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO Users (name, employee_number, email, role, password_hash) VALUES
-('Admin Principal', 'EMP001', 'admin@smartstock.pt', 'Admin', 'admin123'),
-('Carlos Operador', 'EMP002', 'carlos@smartstock.pt', 'Operador', 'op123'),
-('João Silva', 'EMP003', 'joao.silva@smartstock.pt', 'Colaborador', NULL),
-('Maria Santos', 'EMP004', 'maria.santos@smartstock.pt', 'Colaborador', NULL);
+-- Dados fictícios de demonstração. Todos os utilizadores começam sem password_hash;
+-- não usar estes registos para autenticação até existir implementação segura de hashing.
+INSERT INTO `Users` (`name`, `employee_number`, `email`, `role`, `password_hash`) VALUES
+('Admin Principal', 'EMP001', 'admin@example.com', 'Administrador', NULL),
+('Carlos Operador', 'EMP002', 'operador@example.com', 'Operador', NULL),
+('João Silva', 'EMP003', 'joao@example.com', 'Colaborador', NULL),
+('Maria Santos', 'EMP004', 'maria@example.com', 'Colaborador', NULL);
 
-INSERT INTO RFIDCards (uid, user_id) VALUES
-('A1B2C3D4', 3), -- Cartão do João Silva
-('E5F6G7H8', 4); -- Cartão da Maria Santos
+INSERT INTO `RFIDCards` (`uid`, `user_id`) VALUES
+('A1B2C3D4', (SELECT `id` FROM `Users` WHERE `employee_number` = 'EMP003')),
+('E5F6G7H8', (SELECT `id` FROM `Users` WHERE `employee_number` = 'EMP004'));
 
-INSERT INTO Categories (name, description) VALUES
+INSERT INTO `Categories` (`name`, `description`) VALUES
 ('Câmaras', 'Câmaras de vídeo, cinema e fotografia'),
 ('Áudio', 'Microfones, gravadores e mesas de mistura'),
 ('Iluminação', 'Focos LED, softboxes e refletores'),
 ('Acessórios', 'Tripés, baterias, cartões de memória e cabos');
 
-INSERT INTO Equipment (code, name, category_id, status, location, description) VALUES
-('CAM-001', 'Sony FX3 Cinema Line', 1, 'Disponível', 'Armário A1', 'Câmara Full-Frame 4K'),
-('CAM-002', 'Canon EOS R6 Mark II', 1, 'Disponível', 'Armário A1', 'Corpo mirrorless + lente 24-70mm'),
-('AUD-001', 'Kit Microfone Sem Fios Rode', 2, 'Disponível', 'Gaveta B2', '2 transmissores + 1 recetor'),
-('ILU-001', 'Foco LED Aputure 120d II', 3, 'Em manutenção', 'Bancada Técnica', 'A aguardar cabo de alimentação'),
-('ACE-001', 'Tripé Manfrotto Carbono', 4, 'Disponível', 'Suporte Parede', 'Cabeça fluida para vídeo');
+INSERT INTO `Equipment` (`code`, `name`, `category_id`, `status`, `location`, `description`) VALUES
+('CAM-001', 'Sony FX3 Cinema Line', (SELECT `id` FROM `Categories` WHERE `name` = 'Câmaras'), 'Disponível', 'Armário A1', 'Câmara Full-Frame 4K'),
+('CAM-002', 'Canon EOS R6 Mark II', (SELECT `id` FROM `Categories` WHERE `name` = 'Câmaras'), 'Disponível', 'Armário A1', 'Corpo mirrorless + lente 24-70mm'),
+('AUD-001', 'Kit Microfone Sem Fios Rode', (SELECT `id` FROM `Categories` WHERE `name` = 'Áudio'), 'Disponível', 'Gaveta B2', '2 transmissores + 1 recetor'),
+('ILU-001', 'Foco LED Aputure 120d II', (SELECT `id` FROM `Categories` WHERE `name` = 'Iluminação'), 'Em manutenção', 'Bancada Técnica', 'A aguardar cabo de alimentação'),
+('ACE-001', 'Tripé Manfrotto Carbono', (SELECT `id` FROM `Categories` WHERE `name` = 'Acessórios'), 'Disponível', 'Suporte Parede', 'Cabeça fluida para vídeo');
+
+-- Verificação de leitura: equipamento elegível para empréstimo.
+-- A apresentação do estado 'Emprestado' deve considerar Loans com status Ativo/Atrasado.
+SELECT `code`, `name`, `status`
+FROM `Equipment`
+ORDER BY `code`;
