@@ -1,6 +1,12 @@
-CREATE DATABASE IF NOT EXISTS `TrackRFID`
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
+-- TrackRFID - schema inicial da base de dados (PAP)
+-- ATENÇÃO:
+-- 1) Cria a base TrackRFID. Não apaga nem altera a antiga smartstock_db.
+-- 2) Script de instalação inicial: executar apenas numa base TrackRFID vazia (ou inexistente).
+-- 3) Não contém DROP. Se as tabelas já existirem, o script para com erro 1050;
+--    não o voltar a executar sobre dados existentes.
+-- 4) Os utilizadores de teste não têm password_hash. Login ainda não está implementado.
+
+
 
 USE `TrackRFID`;
 
@@ -132,11 +138,7 @@ INSERT INTO `Equipment` (`code`, `name`, `category_id`, `status`, `location`, `d
 ('ILU-001', 'Foco LED Aputure 120d II', (SELECT `id` FROM `Categories` WHERE `name` = 'Iluminação'), 'Em manutenção', 'Bancada Técnica', 'A aguardar cabo de alimentação'),
 ('ACE-001', 'Tripé Manfrotto Carbono', (SELECT `id` FROM `Categories` WHERE `name` = 'Acessórios'), 'Disponível', 'Suporte Parede', 'Cabeça fluida para vídeo');
 
--- Verificação de leitura: equipamento elegível para empréstimo.
--- A apresentação do estado 'Emprestado' deve considerar Loans com status Ativo/Atrasado.
-
-
-
+-- Verificação de leitura: equipamentos e estado.
 SELECT `code`, `name`, `status`
 FROM `Equipment`
 ORDER BY `code`;
