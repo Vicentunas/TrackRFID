@@ -58,6 +58,7 @@ TrackRFID/
 ├── Demonstracao.sql             # Consultas de demonstração
 ├── Modelo_ER.png                # Diagrama entidade-relação
 ├── README.md                    # Documentação do projeto
+├── TrackRFID.html               # Protótipo de Interface
 └── TrackRFID.sql                # Esquema inicial e dados fictícios
 ```
 
