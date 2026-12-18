@@ -47,10 +47,11 @@ TrackRFID/
 ├── TrackRFID.sql          # Esquema inicial e dados fictícios
 ├── TrackRFID/
 │   └── TrackRFID.slnx     # Solução Visual Studio, ainda sem projeto
+├── database/migrations/  # Diagnóstico, integridade e operações
 └── README.md
 ```
 
-O esquema inicial contém seis tabelas: Users, RFIDCards, Categories, Equipment, Loans e Returns. A remoção do perfil Operador e o reforço da integridade dos empréstimos estão em revisão. As migrações serão mantidas separadamente; o esquema inicial não deverá ser executado novamente sobre a base de dados existente.
+O esquema inicial contém seis tabelas: Users, RFIDCards, Categories, Equipment, Loans e Returns. Os scripts 01_integridade.sql e 02_operacoes.sql foram preparados e testados isoladamente. A validação numa cópia da base local continua pendente. Não voltar a executar o esquema inicial sobre tabelas existentes.
 
 ## Estado do desenvolvimento
 
@@ -64,9 +65,10 @@ O esquema inicial contém seis tabelas: Users, RFIDCards, Categories, Equipment,
 - [ ] Integração RFID e testes com hardware
 - [ ] Testes finais e documentação
 
-O projeto encontra-se em desenvolvimento. Ainda não existe uma aplicação executável nem integração de hardware.
+O projeto encontra-se em desenvolvimento. A aplicação WPF e a integração física ainda não estão implementadas. A demonstração da 1.ª fase é um protótipo HTML independente com dados fictícios em memória.
 
 ## Segurança e instalação
 
 O repositório não deve conter credenciais MySQL, palavras-passe reais, dados pessoais reais ou ficheiros temporários do Visual Studio. Utilizar dados fictícios para testes. As instruções de instalação da aplicação serão acrescentadas quando existir um projeto WPF funcional.
+
 
