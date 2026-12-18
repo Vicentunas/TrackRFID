@@ -42,13 +42,23 @@ A versão alvo do .NET será confirmada após a configuração do Visual Studio.
 
 ## Estrutura atual
 
+## Estrutura atual
+
 ```text
 TrackRFID/
-├── TrackRFID.sql          # Esquema inicial e dados fictícios
+├── database/
+│   ├── migrations/
+│   │   ├── 00_verificacao.sql    # Diagnóstico da base de dados
+│   │   ├── 01_integridade.sql   # Migração de integridade
+│   │   └── 02_operacoes.sql     # Vistas e procedimentos armazenados
+│   └── MIGRACOES.md             # Documentação das migrações
 ├── TrackRFID/
-│   └── TrackRFID.slnx     # Solução Visual Studio, ainda sem projeto
-├── database/migrations/  # Diagnóstico, integridade e operações
-└── README.md
+│   └── TrackRFID.slnx           # Solução Visual Studio
+├── .gitattributes               # Configuração de atributos Git
+├── Demonstracao.sql             # Consultas de demonstração
+├── Modelo_ER.png                # Diagrama entidade-relação
+├── README.md                    # Documentação do projeto
+└── TrackRFID.sql                # Esquema inicial e dados fictícios
 ```
 
 O esquema inicial contém seis tabelas: Users, RFIDCards, Categories, Equipment, Loans e Returns. Os scripts 01_integridade.sql e 02_operacoes.sql foram preparados e testados isoladamente. A validação numa cópia da base local continua pendente. Não voltar a executar o esquema inicial sobre tabelas existentes.
