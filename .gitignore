@@ -1,0 +1,23 @@
+# Visual Studio: caches e dados locais do utilizador
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Compilação e testes
+bin/
+obj/
+TestResults/
+
+# Credenciais e configurações locais (nunca versionar valores reais)
+.env
+.env.*
+!.env.example
+appsettings.local.json
+appsettings.*.local.json
+
+# Cópias de segurança MySQL; scripts SQL do projeto continuam versionados
+TrackRFID_backup*.sql
+*.sql.bak
+dumps/
