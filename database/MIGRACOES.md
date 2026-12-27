@@ -2,7 +2,7 @@
 
 ## Estado em 27/12/2026
 
-O backup local de 17/12 foi restaurado numa instância MySQL 8.4.7 independente. As duas migrações foram executadas nessa cópia, e o esquema consolidado foi instalado de raiz noutra base da mesma instância isolada. Os testes passaram; não alterar a base original sem verificar o seu estado atual, atualizar o backup e obter confirmação.
+O backup local de 17/12 foi restaurado numa instância MySQL 8.4.7 independente. As duas migrações foram executadas nessa cópia, e o esquema consolidado foi instalado de raiz noutra base da mesma instância isolada. Os 73 testes passaram. Após confirmação do autor, a base local principal foi migrada em 27/12, com backup atualizado e verificação final sem anomalias: seis tabelas, sete FKs, duas vistas, dois procedimentos e todos os registos preservados. Não voltar a executar as migrações nesta base já migrada.
 
 ## Procedimento
 
@@ -38,4 +38,4 @@ Os procedimentos aplicam regras cruzadas entre tabelas. A aplicação deve verif
 
 ## Evidência
 
-Consultar [tests/resultados.md](tests/resultados.md). Os testes usaram dados fictícios e não alteraram a base principal. A criação do projeto WPF, autenticação e hardware continuam por implementar.
+Consultar [tests/resultados.md](tests/resultados.md). Os testes funcionais usaram dados fictícios em bases isoladas; posteriormente a base principal foi migrada de forma controlada e validada com consultas de leitura. A criação do projeto WPF, autenticação e hardware continuam por implementar.

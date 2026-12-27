@@ -48,7 +48,7 @@ O esquema consolidado mantém seis tabelas: Users, RFIDCards, Categories, Equipm
 
 **Base existente:** preservar a base e o backup; consultar [database/MIGRACOES.md](database/MIGRACOES.md). As migrações 01 e 02 são para o esquema antigo e não devem ser executadas numa instalação nova ou numa base já migrada.
 
-Em 27/12/2026, 73 verificações passaram em MySQL 8.4.7 isolado, incluindo a restauração do backup local de 17/12 e uma instalação nova independente, restrições, movimentos e concorrência de dois clientes. A base principal do projeto ainda necessita de verificação/migração local; os testes não equivalem a autenticação e aplicação C# implementadas.
+Em 27/12/2026, 73 verificações passaram em MySQL 8.4.7 isolado, incluindo a restauração do backup local de 17/12 e uma instalação nova independente, restrições, movimentos e concorrência de dois clientes. No mesmo dia, a base principal foi migrada após confirmação e backup atualizado. As verificações finais de leitura passaram sem anomalias e todos os registos existentes foram preservados. Os testes não equivalem a autenticação e aplicação C# implementadas.
 
 ## Estrutura
 
@@ -79,7 +79,7 @@ TrackRFID/
 - [x] Conceito aprovado pelo orientador e primeira fase apresentada.
 - [x] Repositório, solução e protótipo HTML independente.
 - [x] Esquema consolidado e migrações testadas sobre backup e instalação nova isolada.
-- [ ] Verificar e migrar a base local principal.
+- [x] Verificar e migrar a base local principal (backup preservado; verificações finais sem anomalias).
 - [ ] Projeto WPF e MVVM, primeira ligação MySQL.
 - [ ] Gestão de equipamentos, colaboradores e cartões.
 - [ ] Empréstimos, devoluções e autenticação integrados na aplicação.

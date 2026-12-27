@@ -22,4 +22,20 @@ Para confirmar o estado de uma base migrada sem modificar dados, executar valida
 
 ## Limites
 
-Não foram testados autenticação real, privilégios da futura conta da aplicação, hardware, integração WPF ou a atual base principal do projeto. A instalação e os testes isolados não são autorização automática para alterar a base principal.
+Não foram testados autenticação real, privilégios da futura conta da aplicação, hardware ou integração WPF. Os testes funcionais e de concorrência foram executados apenas nas bases isoladas.
+
+## Migração e verificação da base principal — 27/12/2026
+
+Após confirmação explícita, foi verificada a instância MySQL 8.4.7 principal. O backup atualizado, concluído imediatamente antes da migração, apresentou DDL e dados idênticos ao backup previamente testado. As migrações 01 e 02 foram executadas por ordem com sucesso.
+
+| Verificação de leitura pós-migração | Resultado |
+|---|---|
+| Registos | 4 utilizadores, 2 cartões, 4 categorias, 5 equipamentos, 0 empréstimos, 0 devoluções (preservados). |
+| Perfis | Administrador e Colaborador; EMP002 ativo como Colaborador. |
+| Esquema | 6 tabelas, 7 FKs, 2 vistas, 2 procedimentos; colunas geradas/renomeadas e dois índices únicos verificados. |
+| Disponibilidade | 4 equipamentos disponíveis; 1 em manutenção. |
+| UID fictício | E5F607A8, conforme migração. |
+| Contadores de anomalias | 0 em cada uma das 6 verificações. |
+| Demonstração | Consultas executadas sem erros; nenhum movimento de teste inserido na base principal. |
+
+As cópias de segurança foram guardadas localmente, fora do repositório. A base principal está migrada; não reexecutar os scripts 01 e 02 sobre ela.
